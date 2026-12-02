@@ -6,7 +6,6 @@
 // when a context is current — the path calls are identical either way.
 #include "Canvas.h"
 #include <ASCIICrabs/Array.hxx>  // ArrayFill
-
 namespace CTK {
 namespace Exo {
 

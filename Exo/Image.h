@@ -4,7 +4,6 @@
 #define _CrabsTKImageImageH
 #include <_Config.h>
 #include <ASCIICrabs/Autoject.h>
-
 namespace CTK {
 namespace Exo {
 

@@ -154,7 +154,6 @@ struct SceneFPD {
   void Render(FrameFPD& frame, const VColor& bg);
 };
 
-}  // namespace Exo
-}  // namespace CTK
-
-#endif  //< CRABSTK_EXOH
+}       //< namespace Exo
+}       //< namespace CTK
+#endif  //< _CrabsTKExoExoH
