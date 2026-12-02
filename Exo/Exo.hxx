@@ -349,7 +349,6 @@ BOL ProjectClip(const TClipVertex& v, ISC width, ISC height,
 
 void DrawIndexed(TFrame& f, const TMat4& proj, const TVertex* verts,
                  IUD vertCount, const ISC* indices, IUD indexCount) {
-  (void)vertCount;
   for (IUD i = 0; i + 2 < indexCount; i += 3) {
     ISC ia = indices[i], ib = indices[i + 1], ic = indices[i + 2];
     if (ia < 0 || ia >= (ISC)vertCount) continue;

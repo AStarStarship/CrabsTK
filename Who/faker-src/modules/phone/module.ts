@@ -1,0 +1,66 @@
+import { ModuleBase } from '../../internal/module-base';
+import { fakePhoneImei } from './imei';
+import { fakePhoneNumber } from './number';
+
+/**
+ * Module to generate phone-related data.
+ *
+ * ### Overview
+ *
+ * For a phone number, use [`number()`](https://fakerjs.dev/api/phone.html#number). Many locales provide country-specific formats.
+ */
+export class PhoneModule extends ModuleBase {
+  /*
+   * The class body is automatically generated.
+   * Run 'pnpm run generate:module-tree phone' to update the methods from their respective files.
+   */
+
+  /**
+   * Generates a random phone number.
+   *
+   * @param options Options object
+   * @param options.style Style of the phone number. Defaults to `'human'`.
+   *
+   * @throws {FakerError} If the current locale has no definitions for the given style.
+   *
+   * @see faker.string.numeric(): For generating a random string of numbers.
+   * @see faker.helpers.fromRegExp(): For generating a phone number matching a regular expression.
+   *
+   * @example
+   * faker.phone.number() // '961-770-7727'
+   * faker.phone.number({ style: 'human' }) // '555.770.7727 x1234'
+   * faker.phone.number({ style: 'national' }) // '(961) 770-7727'
+   * faker.phone.number({ style: 'international' }) // '+15551234567'
+   * fakerEN_GB.phone.number({ style: 'mobile' }) // '07123456789'
+   *
+   * @since 7.3.0
+   */
+  number(
+    options: {
+      /**
+       * Style of the generated phone number:
+       * - `'human'`: (default) A human-input phone number, e.g. `555-770-7727` or `555.770.7727 x1234`
+       * - `'national'`: A phone number in a standardized national format, e.g. `(555) 123-4567`.
+       * - `'international'`: A phone number in the E.123 international format, e.g. `+15551234567`
+       * - `'mobile'`: In selected locales, provides a number used for mobile phones, e.g. `07123456789` in en_GB.
+       *
+       * @default 'human'
+       */
+      style?: 'human' | 'national' | 'international' | 'mobile';
+    } = {}
+  ): string {
+    return fakePhoneNumber(this.fakerCore, options);
+  }
+
+  /**
+   * Generates IMEI number.
+   *
+   * @example
+   * faker.phone.imei() // '13-850175-913761-7'
+   *
+   * @since 6.2.0
+   */
+  imei(): string {
+    return fakePhoneImei(this.fakerCore);
+  }
+}
