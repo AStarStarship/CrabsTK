@@ -1,0 +1,4 @@
+# __Seams.yaml — OpenAI module (no seams yet). OpenAI is the chat-completions
+# client boundary; its seams land here when the API surface grows.
+# Add seams here and re-run: python3 Hatch/SyncSeams.py __Seams.yaml
+seams:

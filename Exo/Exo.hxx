@@ -9,8 +9,8 @@ namespace Exo {
 
 // Matrix algebra
 
-TMat4 Multiply(const TMat4& a, const TMat4& b) {
-  TMat4 r;
+Mat4FPD Multiply(const Mat4FPD& a, const Mat4FPD& b) {
+  Mat4FPD r;
   for (ISC col = 0; col < 4; ++col) {
     for (ISC row = 0; row < 4; ++row) {
       FPD s = 0.0;
@@ -21,8 +21,8 @@ TMat4 Multiply(const TMat4& a, const TMat4& b) {
   return r;
 }
 
-TMat4 Perspective(FPD fovY, FPD aspect, FPD near_, FPD far_) {
-  TMat4 m = TMat4::Identity();
+Mat4FPD Perspective(FPD fovY, FPD aspect, FPD near_, FPD far_) {
+  Mat4FPD m = Mat4FPD::Identity();
   const FPD f = 1.0 / Tan(fovY * 0.5);
   // Column-major storage m[col*4+row]. GL perspective:
   //   row0: [f/aspect, 0, 0, 0]
@@ -38,7 +38,7 @@ TMat4 Perspective(FPD fovY, FPD aspect, FPD near_, FPD far_) {
   return m;
 }
 
-TMat4 LookAt(const FPD3& eye, const FPD3& target, const FPD3& up) {
+Mat4FPD LookAt(const FPD3& eye, const FPD3& target, const FPD3& up) {
   // Canonical GL look-at: camera looks DOWN -Z in view space.
   //   f = normalize(eye - target)   (points from target toward camera)
   //   s = normalize(cross(f, up))   (view right)
@@ -66,7 +66,7 @@ TMat4 LookAt(const FPD3& eye, const FPD3& target, const FPD3& up) {
 
   // View matrix (rotation rows [s; u; -f] + translation). Column-major:
   // the translation lives in column 3 (m[12]=x, m[13]=y, m[14]=z).
-  TMat4 m = TMat4::Identity();
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[0] = sx;  m.m[4] = sy;  m.m[8]  = sz;
   m.m[1] = ux;  m.m[5] = uy;  m.m[9]  = uz;
   m.m[2] = -fx; m.m[6] = -fy; m.m[10] = -fz;
@@ -77,43 +77,43 @@ TMat4 LookAt(const FPD3& eye, const FPD3& target, const FPD3& up) {
   return m;
 }
 
-TMat4 RotateX(FPD rad) {
+Mat4FPD RotateX(FPD rad) {
   FPD c = Cosine(rad), s = Sine(rad);
-  TMat4 m = TMat4::Identity();
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[5] = c;  m.m[6] = s;
   m.m[9] = -s; m.m[10] = c;
   return m;
 }
 
-TMat4 RotateY(FPD rad) {
+Mat4FPD RotateY(FPD rad) {
   FPD c = Cosine(rad), s = Sine(rad);
-  TMat4 m = TMat4::Identity();
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[0] = c;  m.m[2] = -s;
   m.m[8] = s;  m.m[10] = c;
   return m;
 }
 
-TMat4 RotateZ(FPD rad) {
+Mat4FPD RotateZ(FPD rad) {
   FPD c = Cosine(rad), s = Sine(rad);
-  TMat4 m = TMat4::Identity();
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[0] = c;  m.m[1] = s;
   m.m[4] = -s; m.m[5] = c;
   return m;
 }
 
-TMat4 Translate(FPD x, FPD y, FPD z) {
-  TMat4 m = TMat4::Identity();
+Mat4FPD Translate(FPD x, FPD y, FPD z) {
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[3] = x; m.m[7] = y; m.m[11] = z;
   return m;
 }
 
-TMat4 Scale(FPD sx, FPD sy, FPD sz) {
-  TMat4 m = TMat4::Identity();
+Mat4FPD Scale(FPD sx, FPD sy, FPD sz) {
+  Mat4FPD m = Mat4FPD::Identity();
   m.m[0] = sx; m.m[5] = sy; m.m[10] = sz;
   return m;
 }
 
-FPD3 TransformPoint(const TMat4& M, const FPD3& p) {
+FPD3 TransformPoint(const Mat4FPD& M, const FPD3& p) {
   // v' = M * (x,y,z,1); apply perspective divide by w.
   FPD x = p.x, y = p.y, z = p.z, w = 1.0;
   FPD ox = M.m[0] * x + M.m[4] * y + M.m[8] * z + M.m[12];
@@ -126,7 +126,7 @@ FPD3 TransformPoint(const TMat4& M, const FPD3& p) {
 
 // Frame
 
-void ClearFrame(TFrame& f, const VColor& bg) {
+void ClearFrame(FrameFPD& f, const VColor& bg) {
   Fill(*f.img, bg);
   IUC px = (IUC)f.width * (IUC)f.height;
   for (IUC i = 0; i < px; ++i) f.zbuf[i] = f.zfar;
@@ -134,7 +134,7 @@ void ClearFrame(TFrame& f, const VColor& bg) {
 
 // Projection
 
-BOL ProjectPoint(const TMat4& proj, const FPD3& world, ISC width, ISC height,
+BOL ProjectPoint(const Mat4FPD& proj, const FPD3& world, ISC width, ISC height,
                  FPD* sx, FPD* sy, FPD* depth) {
   // Transform to clip space WITHOUT the perspective divide, so we can test
   // w' (the homogeneous w) for the near-plane check.
@@ -171,7 +171,7 @@ FPD Edge(FPD ax, FPD ay, FPD bx, FPD by, FPD px, FPD py) {
   return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
 }
 
-void WritePixel(TFrame& f, ISC x, ISC y, FPD r, FPD g, FPD b) {
+void WritePixel(FrameFPD& f, ISC x, ISC y, FPD r, FPD g, FPD b) {
   if (x < 0 || y < 0 || x >= f.width || y >= f.height) return;
   ISC idx = (y * f.width + x) * 4;
   // Premultiplied-ish "over" blend with a fully-opaque source is just a
@@ -182,7 +182,7 @@ void WritePixel(TFrame& f, ISC x, ISC y, FPD r, FPD g, FPD b) {
   f.img->data[idx + 3] = 255;
 }
 
-void Triangle(TFrame& f,
+void Triangle(FrameFPD& f,
               FPD ax, FPD ay, FPD az, FPD ar, FPD ag, FPD ab,
               FPD bx, FPD by, FPD bz, FPD br, FPD bg, FPD bb,
               FPD cx, FPD cy, FPD cz, FPD cr, FPD cg, FPD cb) {
@@ -260,7 +260,7 @@ struct TClipVertex {
 const FPD NEAR_EPS = -1.0e-6;
 
 // World point -> clip space (no perspective divide).
-TClipVertex ToClipSpace(const TMat4& proj, const FPD3& w, const ISB4& col) {
+TClipVertex ToClipSpace(const Mat4FPD& proj, const FPD3& w, const ISB4& col) {
   TClipVertex v;
   v.cx = proj.m[0] * w.x + proj.m[4] * w.y + proj.m[8]  * w.z + proj.m[12];
   v.cy = proj.m[1] * w.x + proj.m[5] * w.y + proj.m[9]  * w.z + proj.m[13];
@@ -347,7 +347,7 @@ BOL ProjectClip(const TClipVertex& v, ISC width, ISC height,
 
 // Indexed batch
 
-void DrawIndexed(TFrame& f, const TMat4& proj, const TVertex* verts,
+void DrawIndexed(FrameFPD& f, const Mat4FPD& proj, const Vertex3FPD* verts,
                  IUD vertCount, const ISC* indices, IUD indexCount) {
   for (IUD i = 0; i + 2 < indexCount; i += 3) {
     ISC ia = indices[i], ib = indices[i + 1], ic = indices[i + 2];
@@ -393,7 +393,7 @@ void DrawIndexed(TFrame& f, const TMat4& proj, const TVertex* verts,
 // the "WebGL texture quad" done in C++: the browser could do it too, but
 // doing it here keeps the display transform in the renderer.
 
-void BlitTexture(TFrame& f, const CImage& tex, FPD scale, FPD panX, FPD panY) {
+void BlitTexture(FrameFPD& f, const CImage& tex, FPD scale, FPD panX, FPD panY) {
   ISC W = f.width, H = f.height;
   for (ISC y = 0; y < H; ++y) {
     for (ISC x = 0; x < W; ++x) {
@@ -422,24 +422,24 @@ void BlitTexture(TFrame& f, const CImage& tex, FPD scale, FPD panX, FPD panY) {
 
 // Scene layer
 
-TScene::TScene()
+SceneFPD::SceneFPD()
     : verts(nullptr), vert_count(0), vert_used(0),
       indices(nullptr), idx_count(0), idx_used(0),
       eye(0.0, 0.0, 6.0), target(0.0, 0.0, 0.0), up(0.0, 1.0, 0.0),
       fov(1.0), aspect(1.0) {}
 
-TScene::~TScene() {
+SceneFPD::~SceneFPD() {
   delete[] verts;
   delete[] indices;
 }
 
 // Grow the vertex/index arrays if needed. Returns false if the requested
 // count cannot fit (the scene is finite; the caller checks).
-BOL SceneGrowVerts(TScene& s, IUD need) {
+BOL SceneGrowVerts(SceneFPD& s, IUD need) {
   if (need <= s.vert_count) return true;
   IUD newcap = s.vert_count ? s.vert_count : 64;
   while (newcap < need) newcap *= 2;
-  TVertex* nv = new TVertex[newcap]();
+  Vertex3FPD* nv = new Vertex3FPD[newcap]();
   for (IUD i = 0; i < s.vert_used; ++i) nv[i] = s.verts[i];
   delete[] s.verts;
   s.verts = nv;
@@ -447,7 +447,7 @@ BOL SceneGrowVerts(TScene& s, IUD need) {
   return true;
 }
 
-BOL SceneGrowIdx(TScene& s, IUD need) {
+BOL SceneGrowIdx(SceneFPD& s, IUD need) {
   if (need <= s.idx_count) return true;
   IUD newcap = s.idx_count ? s.idx_count : 64;
   while (newcap < need) newcap *= 2;
@@ -459,7 +459,7 @@ BOL SceneGrowIdx(TScene& s, IUD need) {
   return true;
 }
 
-ISC TScene::AddQuad(const FPD3& pos, const FPD2& size, const ISB4& color,
+ISC SceneFPD::AddQuad(const FPD3& pos, const FPD2& size, const ISB4& color,
                     const FPD2& t0, const FPD2& t1, ISC axis) {
   if (!SceneGrowVerts(*this, vert_used + 4) ||
       !SceneGrowIdx(*this, idx_used + 6)) return -1;
@@ -505,7 +505,7 @@ ISC TScene::AddQuad(const FPD3& pos, const FPD2& size, const ISB4& color,
   return (ISC)base;
 }
 
-ISC TScene::AddCube(const FPD3& pos, const ISB4& color) {
+ISC SceneFPD::AddCube(const FPD3& pos, const ISB4& color) {
   // A unit cube centered at pos = 6 quads (one per face). Each face is a
   // quad in its plane. We add them as 6 quads via AddQuad, but each face
   // needs its own plane axis and orientation. For simplicity, build the 8
@@ -545,7 +545,7 @@ ISC TScene::AddCube(const FPD3& pos, const ISB4& color) {
   return (ISC)base;
 }
 
-void TScene::SetCamera(const FPD3& eye_, const FPD3& target_,
+void SceneFPD::SetCamera(const FPD3& eye_, const FPD3& target_,
                        const FPD3& up_, FPD fov_) {
   eye = eye_;
   target = target_;
@@ -553,15 +553,15 @@ void TScene::SetCamera(const FPD3& eye_, const FPD3& target_,
   fov = fov_;
 }
 
-void TScene::Render(TFrame& frame, const VColor& bg) {
+void SceneFPD::Render(FrameFPD& frame, const VColor& bg) {
   if (idx_used == 0) {
     ClearFrame(frame, bg);
     return;
   }
   aspect = (FPD)frame.width / (FPD)frame.height;
-  TMat4 view = LookAt(eye, target, up);
-  TMat4 proj = Perspective(fov, aspect, 0.1, 100.0);
-  TMat4 mvp = Multiply(proj, view);
+  Mat4FPD view = LookAt(eye, target, up);
+  Mat4FPD proj = Perspective(fov, aspect, 0.1, 100.0);
+  Mat4FPD mvp = Multiply(proj, view);
   ClearFrame(frame, bg);
   DrawIndexed(frame, mvp, verts, vert_used, indices, idx_used);
 }

@@ -1,25 +1,28 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef CRABS_CROW_HXX
-#define CRABS_CROW_HXX
+#ifndef CRABS_WEBAPP_HXX
+#define CRABS_WEBAPP_HXX
 #include <_Config.h>
 #if defined(_CrabsTKWebCore) && _Seam >= _CrabsTKWebCore
-#include "Jsx.hxx"
-#include "JsxTransform.hxx"
+#include "../JSX/Jsx.hxx"
+#include "../JSX/JsxTransform.hxx"
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/time.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <cstring>
 namespace CTK {
 namespace Web {
+using namespace ::_;
+using namespace JSX;
 
 // CrabsTK Web Framework — the C++ JSX web framework.
 // A minimal, stdlib-free HTTP server + JSX rendering pipeline.
-// Follows the Crow/Flask pattern:
-//   TCrowApp app;
+// Minimal web app:
+//   WebApp app;
 //   app.Route("/", [](...) { ... });
-//   app.Run(18080);
+//   app.Port(18080).Run();
 // The server uses POSIX sockets (socket/bind/listen/accept/recv/send).
 // Handlers receive an HTTP request and return a JSX string or plain text.
 // JSX strings are transformed to C++ (via JsxToCpp) at compile time, or
@@ -178,8 +181,8 @@ struct TRoute {
   TRouteHandler handler;
 };
 
-// The web app (Crow pattern).
-struct TCrowApp {
+// The web app.
+struct WebApp {
   TRoute routes[32];
   ISC route_count;
   ISC port;
@@ -188,7 +191,7 @@ struct TCrowApp {
   TJsx<ISC, ISC, DTB, CHR, CHR, IUC>* jsx;
   ISC ctx;  //< Shared context.
 
-  TCrowApp() : route_count(0), port(18080), bind_addr(INADDR_LOOPBACK),
+  WebApp() : route_count(0), port(18080), bind_addr(INADDR_LOOPBACK),
                jsx(_NilP), ctx(0) {}
 
   // Set the bind address (e.g. INADDR_ANY for LAN). Loopback by default.
@@ -212,10 +215,10 @@ struct TCrowApp {
   }
 
   // Set the port.
-  TCrowApp& Port(ISC p) { port = p; return *this; }
+  WebApp& Port(ISC p) { port = p; return *this; }
 
   // Set the JSX engine + context.
-  TCrowApp& Jsx(TJsx<ISC, ISC, DTB, CHR, CHR, IUC>* j, ISC c) {
+  WebApp& Jsx(TJsx<ISC, ISC, DTB, CHR, CHR, IUC>* j, ISC c) {
     jsx = j; ctx = c; return *this;
   }
 
@@ -336,4 +339,4 @@ struct TCrowApp {
 }  // namespace Web
 }  // namespace CTK
 #endif  //< _CrabsTKWebCore && _Seam
-#endif  //< CRABS_CROW_HXX
+#endif  //< CRABS_WEBAPP_HXX

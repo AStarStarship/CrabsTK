@@ -1,10 +1,11 @@
 // Copyright AStarship <https://astarship.net>.
-#if _Seam >= _CrabsTKTouchRelease
+#if _Seam >= _CrabsTKTouchCore
+#include "../../Touch/Event.h"
 #include "01.Core.hxx"
 #include "02.Release.hxx"
 namespace CTKTouchTest {
 using namespace ::_;
-using namespace CTK;
+using namespace ::CTK::Touch;
 
 inline const CHR* Main(const CHR* args) {
 #if _Seam == _CrabsTKTouchRelease

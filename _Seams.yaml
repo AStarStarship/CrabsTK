@@ -16,25 +16,34 @@ modules:
     folder: _Seams/Data
   - name: Env
     folder: _Seams/Env
+  - name: Exo
+    folder: _Seams/Exo
+    dormant: true  # Exo/Window.h includes <SDL3/SDL.h>; SDL3 not installed, and it is
+                   # a third-party graphics dep (nanovg_gl, FontStash) that AGENTS.md bans.
+                   # Target stays defined; rollup exclusion pending Captain decision.
   - name: Forms
     folder: _Seams/Forms
-  - name: GUI
-    folder: _Seams/GUI
   - name: IMUL
     folder: _Seams/IMUL
   - name: IPC
     folder: _Seams/IPC
-  - name: Image
-    folder: _Seams/Image
+  - name: JSX
+    folder: _Seams/JSX
+    rollup_last: true  # TestTree stops at the first failing module; JSX's Core seam
+                       # hits a real engine defect, so the generated Release.hxx runs it
+                       # last or its failure masks every later module.
   - name: Math
     folder: _Seams/Math
   - name: Plot
     folder: _Seams/Plot
   - name: Pro
     folder: _Seams/Pro
+    dormant: true  # 199 errors in Project/Schedule/Task .hpp; rollup exclusion, target kept
   - name: Touch
     folder: _Seams/Touch
   - name: Web
     folder: _Seams/Web
   - name: Who
     folder: _Seams/Who
+  - name: OpenAI
+    folder: _Seams/OpenAI

@@ -5,6 +5,7 @@
 #include "Image.h"
 namespace CTK {
 namespace Exo {
+using namespace ::_;
 
 /* Raster draw primitives that render into a CImage buffer. They live beside
 the image types in CTK::Exo — one namespace owns the whole raster layer. All

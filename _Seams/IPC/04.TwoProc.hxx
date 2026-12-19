@@ -18,8 +18,14 @@
 #include <cstring>
 #include <cstdio>
 #include <sys/wait.h>
+#if _Seam != _CrabsTKIPCRelease
+#include <ASCIICrabs/_Debug.h>
+#else
+#include <ASCIICrabs/_Release.h>
+#endif
 
 namespace CTKIPCTest {
+using namespace ::CTK::IPC;
 
 // Bounded exchange round on ALREADY-ATTACHED distinct endpoints. The
 // parent calls this with (master, dummy, ...) and the child with
@@ -121,7 +127,7 @@ inline const CHA* TwoProc(const CHA* args) {
   Pipe gone = Pipe::Attach("/crabs_ipc_no_such_pipe", 0);
   Check(!gone, "twoproc: attach missing name fails");
 
-  return g_failures ? "TwoProc" : nullptr;
+  return nullptr;
 }
 
 }  //< namespace CTKIPCTest

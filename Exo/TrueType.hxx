@@ -8,7 +8,7 @@
 #ifndef _CrabsTKExoTrueTypeHXX
 #define _CrabsTKExoTrueTypeHXX
 #include "TrueType.h"
-#include <ASCIICrabs/Math.hxx>
+#include <ASCIICrabs/Math.hpp>
 namespace CTK {
 namespace Exo {
 

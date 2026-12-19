@@ -1,12 +1,12 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef _CrabsTKIMULRelease
-#define _CrabsTKIMULRelease
+#ifndef _CrabsTKIMULRelease_HXX
+#define _CrabsTKIMULRelease_HXX
 #include "../_Config.h"
 namespace CTKIMULTest {
 
 inline const CHA* Release(const CHA* args) {
-#if _Seam == _CrabsTKIMULRelease
+#if _Seam != _CrabsTKIMULRelease
   // The release seam runs the complete tree of every lower seam.
 #include "../_Debug.h"
 #else
@@ -16,4 +16,4 @@ inline const CHA* Release(const CHA* args) {
 }
 
 }  //< namespace CTKIMULTest
-#endif  //< _CrabsTKIMULRelease
+#endif  //< _CrabsTKIMULRelease_HXX

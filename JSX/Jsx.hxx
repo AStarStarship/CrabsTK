@@ -48,8 +48,11 @@ namespace JSX {
 //   ISY  count/index width   (POD)
 //   DT   type-code width
 //   CHS  key CHR type, CHT  CHR type, HSH  hash type
-template<typename ISZ = ISC, typename ISY = ISC, typename DT = DTB,
-         typename CHS = CHR, typename CHT = CHR, typename HSH = IUC>
+// The template-parameter defaults live in Jsx.h (the declaration index);
+// repeating them here would re-declare the defaults and error in a TU that
+// includes both headers.
+template<typename ISZ, typename ISY, typename DT,
+         typename CHS, typename CHT, typename HSH>
 struct TJsx {
   using JsxLST = TList<ISZ, ISY, DT>;
   using JsxDic = TDic<CHS, CHT, ISZ, ISY, DT, HSH>;
@@ -58,12 +61,14 @@ struct TJsx {
 
   JsxLST* stack;  //< The Crabs Stack (the Floor), over a caller-owned buffer.
   ISZ bytes;      //< Total stack buffer size in bytes.
+  BOL exhausted_ = false;  //< Set once any allocation fails; poisons further allocs.
 
   // Init the stack over a caller-owned buffer (>= total_bytes).
   JsxLST* Init(void* buffer, ISZ total_bytes, ISY total) {
     stack = reinterpret_cast<JsxLST*>(buffer);
     stack->bytes = total_bytes;
     bytes = total_bytes;
+    exhausted_ = false;
     TListInit<ISZ, ISY, DT>(stack, total);
     return stack;
   }
@@ -75,13 +80,17 @@ struct TJsx {
 
   // Push a scalar (number / CHR) onto the stack; returns the stack index.
   ISY Push(DT type, IUW value) {
-    return TListInsert<ISZ, ISY, DT>(stack, type, value);
+    if (exhausted_) return -1;
+    ISY r = TListInsert<ISZ, ISY, DT>(stack, type, value);
+    if (r < 0) exhausted_ = true;
+    return r;
   }
 
   // Push a JSON object (a TDic built in place); returns the stack index.
   ISY AddObject(ISZ dic_bytes, ISY dic_total, ISZ size_keys) {
+    if (exhausted_) return -1;
     ISY idx = TListAlloc<ISZ, ISY, DT>(stack, _CHA, dic_bytes);
-    if (idx < 0) return idx;
+    if (idx < 0) { exhausted_ = true; return idx; }
     JsxDic* dic = Object(idx);
     if (dic == _NilP) return -1;
     TDicInit<CHS, CHT, ISZ, ISY, DT, HSH>(dic, dic_total, size_keys);
@@ -90,8 +99,9 @@ struct TJsx {
 
   // Push a Book (string keys in a Loom) in place; returns the stack index.
   ISY AddBook(ISZ bok_bytes, ISY total, ISZ size_keys) {
+    if (exhausted_) return -1;
     ISY idx = TListAlloc<ISZ, ISY, DT>(stack, _CHA, bok_bytes);
-    if (idx < 0) return idx;
+    if (idx < 0) { exhausted_ = true; return idx; }
     JsxBook* bok = Book(idx);
     if (bok == _NilP) return -1;
     TBookInit<CHS, CHT, ISZ, ISY, DT>(bok, total, size_keys);
@@ -100,8 +110,9 @@ struct TJsx {
 
   // Push a Table (the ASCII hash table) in place; returns the stack index.
   ISY AddTable(ISZ tbl_bytes, ISY total) {
+    if (exhausted_) return -1;
     ISY idx = TListAlloc<ISZ, ISY, DT>(stack, _CHA, tbl_bytes);
-    if (idx < 0) return idx;
+    if (idx < 0) { exhausted_ = true; return idx; }
     JsxTbl* tbl = Table(idx);
     if (tbl == _NilP) return -1;
     TTableInit<CHS, CHT, ISZ, ISY, HSH>(tbl, total);
@@ -198,11 +209,12 @@ struct TJsx {
   // ---- String blobs on the stack (tag names, prop values, text) ----
   // Layout: [size word (alloc size, set by TListAlloc)] [len word] [chars + 0].
   ISY PutString(const CHS* text) {
+    if (exhausted_) return -1;
     ISZ n = 0;
     while (text[n] != 0) n++;
     ISZ alloc = 2 * ISZ(sizeof(ISZ)) + n + 1;
     ISY idx = TListAlloc<ISZ, ISY, DT>(stack, STR_, alloc);
-    if (idx < 0) return idx;
+    if (idx < 0) { exhausted_ = true; return idx; }
     ISZ off = AllocOff(idx);
     TRef<ISZ>(stack, off + ISZ(sizeof(ISZ)))[0] = n;
     for (ISZ i = 0; i <= n; i++) TRef<CHS>(stack, off + 2 * ISZ(sizeof(ISZ)))[i] = text[i];
@@ -276,7 +288,23 @@ struct TJsx {
   }
 
   // ---- Context (var -> string blob) ----
-  ISY NewContext(ISY vars) { return AddObject(ISZ(4096), vars, ISZ(256)); }
+  // A context is a TDic whose index-0 slot is the empty init sentinel (real
+  // keys start at 1), so a dic sized `total` holds at most `total - 1` real
+  // keys.  Allocate vars + 1 slots so NewContext(vars) holds `vars` real
+  // variables, and size the keys table from that count (each slot needs its
+  // per-slot hash/offset/pile/sort maps plus room for the key string) instead
+  // of a fixed 256 bytes that overflows for more than a handful of keys.
+  //
+  // The keys Table only refreshes its `stop` cursor on the second-to-last key
+  // (Table.hpp TTableAppend), so a total of 2 (sentinel + one real key) leaves
+  // the last-key insert with a stale cursor and fails.  Floor the total at 3
+  // so a 1-variable context still stores its one variable.
+  ISY NewContext(ISY vars) {
+    ISY total = vars + 1;
+    if (total < 3) total = 3;
+    ISZ size_keys = CTableSize<CHS, CHT, ISZ, ISY, HSH>(total, ISZ(32));
+    return AddObject(ISZ(4096), total, size_keys);
+  }
   void SetVar(ISY ctx, const CHS* var, const CHS* value) {
     Set(ctx, var, _IUC, IUW(IUC(PutString(value))));
   }
@@ -293,6 +321,7 @@ struct TJsx {
   // ---- The Star reducer: render an element node to a string ----
   // out is a caller-owned CHA buffer of >= cap. Returns the length written.
   ISZ Render(CHA* out, ISZ cap, ISY ctx, ISY el) const {
+    if (cap <= 0) return 0;  // zero/negative capacity must not touch out[]
     ISZ n = 0;
     auto Emit = [&](const CHS* s, ISZ m) {
       for (ISZ k = 0; k < m && n < cap - 1; k++) out[n++] = s[k];
@@ -300,6 +329,23 @@ struct TJsx {
     };
     auto EmitC = [&](CHA c) { if (n < cap - 1) out[n++] = c; out[n] = 0; };
     auto EmitBlob = [&](ISY blob) { Emit(GetStrPtr(blob), GetStrLen(blob)); };
+    // HTML-escape user-controlled data (& first, then < > and, for attribute
+    // values, ").  Tag names and prop names are source-authored, so they are
+    // emitted raw (EmitBlob above); only text children and attribute VALUES
+    // pass through here.
+    auto EmitEscaped = [&](const CHS* s, ISZ m, BOL attr) {
+      for (ISZ k = 0; k < m; k++) {
+        CHA c = (CHA)s[k];
+        if (c == '&') Emit((const CHS*)"&amp;", 5);
+        else if (c == '<') Emit((const CHS*)"&lt;", 4);
+        else if (c == '>') Emit((const CHS*)"&gt;", 4);
+        else if (attr && c == '"') Emit((const CHS*)"&quot;", 6);
+        else EmitC(c);
+      }
+    };
+    auto EmitBlobEscaped = [&](ISY blob, BOL attr) {
+      EmitEscaped(GetStrPtr(blob), GetStrLen(blob), attr);
+    };
 
     ISY tagpos = Find(el, "tag");
     if (tagpos < 0) return 0;
@@ -317,9 +363,9 @@ struct TJsx {
       if (IUC(TypeAt(el, pvpos)) == _IUD) {
         ISZ L = 0;
         const CHS* s = CtxStr(ctx, IUC(*ValuePtr<IUC>(el, pvpos)), &L);
-        Emit(s, L);
+        EmitEscaped(s, L, true);
       } else {
-        EmitBlob(IUC(*ValuePtr<IUC>(el, pvpos)));
+        EmitBlobEscaped(IUC(*ValuePtr<IUC>(el, pvpos)), true);
       }
       EmitC('"');
     }
@@ -334,8 +380,8 @@ struct TJsx {
         Render(out + n, ISZ(cap - n), ctx, child);
         n += GetStrLen2(out + n);
       } else {
-        // Text child: emit the blob.
-        EmitBlob(IUC(*ValuePtr<IUC>(el, cpos)));
+        // Text child: emit the blob, HTML-escaped.
+        EmitBlobEscaped(IUC(*ValuePtr<IUC>(el, cpos)), false);
       }
     }
     EmitC('<');
@@ -357,7 +403,9 @@ struct TJsx {
 // success. Exercises: the JSON object + heterogeneous scalars + by-name lookup;
 // Book and Table push (the "hierarchical types all working"); and a hand-built
 // JSX element rendered by the Star reducer (static + dynamic props + text).
-inline ISC JsxSelfTest(void* buffer, ISC bytes, ISC dic_bytes = 65536) {
+// The default for dic_bytes lives in the Jsx.h declaration (a single default
+// argument per function — see the @def pointer in Jsx.h).
+inline ISC JsxSelfTest(void* buffer, ISC bytes, ISC dic_bytes) {
   TJsx<ISC, ISC, DTB, CHR, CHR, IUC> j;
   j.Init(buffer, bytes, ISC(1 << 16));
   ISC ok = 1;

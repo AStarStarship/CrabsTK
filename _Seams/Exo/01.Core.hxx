@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "../_Config.h"
-#if _Seam == _CrabsTKGUICore
+#if _Seam != _CrabsTKExoRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
@@ -11,6 +11,7 @@
 namespace CTKGUITest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::Exo;
 /* Exo seam core tests — the headless vector pipeline.
 
 Exo owns the vector path: our VG core (the de-vendored VG.hxx) builds and

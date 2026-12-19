@@ -1,7 +1,7 @@
 #pragma once
 #include "VG.h"
-#include <ASCIICrabs/Math.hxx>
-#include <ASCIICrabs/Array.hxx>
+#include <ASCIICrabs/Math.hpp>
+#include <ASCIICrabs/Array.hpp>
 #include <ASCIICrabs/Room.hpp>
 #include "FontStash.hxx"
 namespace CTK {

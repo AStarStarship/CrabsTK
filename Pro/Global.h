@@ -2,6 +2,6 @@
 #ifndef _CrabsTKGlobalH
 #define _CrabsTKGlobalH
 
-#include "Project.h"
+#include "Project.hpp"
 
 #endif  //< _CrabsTKGlobalH

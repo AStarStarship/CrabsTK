@@ -12,8 +12,14 @@
 #include <cstring>
 #include <time.h>
 #include <cstdio>
+#if _Seam != _CrabsTKIPCRelease
+#include <ASCIICrabs/_Debug.h>
+#else
+#include <ASCIICrabs/_Release.h>
+#endif
 
 namespace CTKIPCTest {
+using namespace ::CTK::IPC;
 // Local monotonic-ms helper for the timeout-duration check.
 inline ISW NowMsForTest() {
   struct timespec ts;
@@ -21,17 +27,13 @@ inline ISW NowMsForTest() {
   return ISW(ts.tv_sec) * 1000 + ISW(ts.tv_nsec) / 1000000;
 }
 
-// Shared check counters (01.Core seeds them; 01.Ring/03.TwoProc consume).
-inline IUC g_checks = 0;
-inline IUC g_failures = 0;
-
-inline void Check(BOL cond, const CHA* what) {
-  ++g_checks;
-  if (!cond) {
-    ++g_failures;
-    std::printf("FAIL %s\n", what);
-  }
-}
+// Map the legacy Check(cond, what) helper onto _DCheck so every
+// assertion prints a PASS line when it holds (and routes failure through
+// _::TestFail, which SeamResult turns into a non-zero exit). Mirrors Env's
+// _Check map.
+#ifndef Check
+#define Check(cond, what) _DCheck((cond), (what))
+#endif
 
 inline const CHA* Core(const CHA* args) {
   Check(sizeof(PipeHeader) == PipeHeaderBytes, "core: header size derived");
@@ -44,7 +46,7 @@ inline const CHA* Core(const CHA* args) {
   Check(Pipe::RoundRing(63) == 64, "core: ring min size");
   Check(Pipe::RoundRing(1000) == 512, "core: ring power-of-two reduce");
   Check(Pipe::RoundRing(4096) == 4096, "core: ring exact power kept");
-  return g_failures ? "Core" : nullptr;
+  return nullptr;
 }
 
 inline const CHA* Ring(const CHA* args) {
@@ -176,7 +178,7 @@ inline const CHA* Ring(const CHA* args) {
 
   s.Close();
   m.Close();
-  return g_failures ? "Ring" : nullptr;
+  return nullptr;
 }
 
 }  //< namespace CTKIPCTest

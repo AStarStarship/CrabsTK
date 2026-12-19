@@ -3,6 +3,12 @@
 #ifndef CRABSTK_MATH_CUDA_BLAS
 #define CRABSTK_MATH_CUDA_BLAS
 #include "../../ASCIICrabs/_Config.h"
+/* The CUDA backend is optional: this header is part of the Math module surface
+   and gets included by generated per-module TUs even on a box with no CUDA
+   toolkit, where <cublas_v2.h> does not exist. Gating the whole header keeps it
+   a harmless empty file instead of a hard 'cublas_v2.h: No such file' failure.
+   Define CRABSTK_WITH_CUDA (CMake: -DCRABSTK_WITH_CUDA=1) to enable it. */
+#if defined(CRABSTK_WITH_CUDA)
 #include <cublas_v2.h>
 
 // Borrowed device buffers and handle; asynchronous on the caller's stream.
@@ -107,4 +113,5 @@ inline cublasStatus_t GemvR(cublasHandle_t handle, FPD alpha, const FPD* a,
 }  // namespace Cuda
 }  // namespace Math
 }  // namespace CTK
+#endif  // CRABSTK_WITH_CUDA
 #endif

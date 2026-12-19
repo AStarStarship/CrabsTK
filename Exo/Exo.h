@@ -2,12 +2,13 @@
 #pragma once
 #ifndef CRABSTK_EXOH
 #define CRABSTK_EXOH
-#include "../ASCIICrabs/Math.hxx"
+#include "../ASCIICrabs/Math.h"
 #include "../ASCIICrabs/Homotuples.h"
 #include "../Exo/Image.h"
 #include "../Exo/IDraw.h"
 namespace CTK {
 namespace Exo {
+using namespace ::_;
 
 /* A 4x4 column-major matrix (row 0 = m00,m01,m02,m03 ... row 3 = m30..m33).
 We store it as FPD[16] with m[col*4+row] so a vertex v' = M * v is a straight 
@@ -16,7 +17,7 @@ struct Mat4FPD {
   FPD m[16];
 
   /* Identity. */
-  Mat4FPD Identity() {
+  static Mat4FPD Identity() {
     Mat4FPD r;
     for (ISC i = 0; i < 16; ++i) r.m[i] = 0.0;
     r.m[0] = r.m[5] = r.m[10] = r.m[15] = 1.0;

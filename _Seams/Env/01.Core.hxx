@@ -1,15 +1,27 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "../_Config.h"
-#if _Seam == _CrabsTKEnvCore
+#if _Seam != _CrabsTKEnvRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
 #endif
 #include <ASCIICrabs/Test.h>
+#include <string.h>
+/* This file was written against a _Check(message, condition) helper that
+   ASCIICrabs does not provide. Map it onto _DCheck(condition, message) so the
+   call sites keep their readable order instead of being rewritten by hand. */
+#ifndef _Check
+#define _Check(message, condition) _DCheck((condition), (message))
+#endif
+#include "../../Env/_Package.h"
+/* Single-TU: the seam binary links no module .cpp, and TEnvLoad/TEnvGet are
+   template bodies that live in the .hxx. _Package.h only declares them. */
+#include "../../Env/EnvVar.hxx"
 namespace CTKEnvTest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::Env;
  
 /* Write a temp .env file; returns path. */
 static CHA* WriteTempEnv(const CHA* content) {
@@ -39,7 +51,7 @@ void TestBasicLoad() {
   if (path == nullptr) return;
 
   TEnvTable<8> table;
-  ArrayFill(&table, 0, sizeof(table));
+  ArrayFill(&table, sizeof(table));
   EnvStatus st = TEnvLoad<8>(path, &table);
   _Check("load returns EnvOK", st == EnvOK);
   _Check("count == 7 (comments/blanks/malformed/dup skipped)", table.count == 7);

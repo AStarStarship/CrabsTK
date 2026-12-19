@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef _CrabsTKDataRelease
-#define _CrabsTKDataRelease
+#ifndef _CrabsTKDataRelease_HXX
+#define _CrabsTKDataRelease_HXX
 
 #include "../_Config.h"
 namespace CTKDataTest {
@@ -12,8 +12,8 @@ inline const CHA* Release(const CHA* args) {
   // tree of every lower seam's checks in one pass.
   return TTestTree<Core>(args);
 #endif
-  return _NilP;
+  return TTestTree<Core, Record, Dataset, AsciiPlot>(args);
 }
 
 }  //< namespace CTKDataTest
-#endif  //< _CrabsTKDataRelease
+#endif  //< _CrabsTKDataRelease_HXX
