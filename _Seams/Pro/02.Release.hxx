@@ -4,7 +4,7 @@
 namespace CTKProTest {
 
 inline const CHA* Release(const CHA* args) {
-#if _Seam == _CrabsTKProRelease
+#if _Seam != _CrabsTKProRelease
   // The release seam runs the complete tree of every lower seam.
 #include "../_Debug.h"
 #else

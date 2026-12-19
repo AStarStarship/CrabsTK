@@ -23,7 +23,7 @@ namespace CTKIPCTest {
 
 // Returns a non-null error string in a LEGACY build run, documenting the
 // expected faults; null in a normal build (nothing to reproduce).
-inline const CHA* Legacy(const CHA* args) {
+inline const CHA* LegacyRed(const CHA* args) {
 #ifdef CRABSTK_IPC_LEGACY
   return "Legacy prototype: run the pipe_test.hxx RED binary separately";
 #else

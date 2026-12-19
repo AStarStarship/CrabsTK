@@ -17,17 +17,18 @@ class Event {
   virtual ~Event();
 
   /* gets the timestamp of the Event. */
-  TSS GetTimestamp();
+  IUD GetTimestamp();  // microseconds; TSS/timestamp_t were never declared
 
   /* Triggers the event. */
   virtual void Trigger() = 0;
 
   /* Prints this object to a AString. */
+  /* Not virtual: a member template cannot be virtual in C++. */
   template <typename Printer>
-  virtual Printer& Print(Printer& o) const = 0;
+  Printer& Print(Printer& o) const { return o; }
 
  private:
-  timestamp_t timestamp_;  //< Event timestamp in microseconds.
+  IUD timestamp_;  //< Event timestamp in microseconds.
 };
 
 }  // namespace Touch

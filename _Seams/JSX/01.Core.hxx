@@ -1,17 +1,18 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "../_Config.h"
-#if _Seam == _CrabsTKJSXCore
+#if _Seam != _CrabsTKJSXRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
 #endif
 #include <ASCIICrabs/Test.h>
-#include "Jsx.hxx"
-#include "JsxTransform.hxx"
+#include "../../JSX/Jsx.hxx"
+#include "../../JSX/JsxTransform.hxx"
 namespace CTKJSXTest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::JSX;
   
 // Shared caller-owned stack buffer (4 MiB). One TJsx is re-Init'd per call so
 // every direct-tree test starts from a clean slate. Static so the 4 MiB region
@@ -60,7 +61,7 @@ inline BOL JsxRegrEq(const CHA* a, const CHA* b) {
 inline const CHA* JsxRegr_CapacityGuard(const CHA* args) {
   CHA big[8192];
   TJsxTransformResult r{};
-  ISC rc = JsxToCpp("<a/>", 0, big, sizeof(big), &r);
+  ISC rc = JsxToCpp("<a/>", 0, "test", big, sizeof(big), &r);
   if (rc < 0) return "could not measure <a/> emission on an 8192 buffer";
   ISC need = r.output_len;
   if (need < 64) return "measured <a/> emission is implausibly small (<64)";
@@ -80,7 +81,7 @@ inline const CHA* JsxRegr_CapacityGuard(const CHA* args) {
     CHA guard[gsize];
     for (ISC i = 0; i < gsize; i++) guard[i] = (CHA)0x90;
     TJsxTransformResult rr{};
-    ISC rc2 = JsxToCpp("<a/>", 0, guard, cap, &rr);
+    ISC rc2 = JsxToCpp("<a/>", 0, "test", guard, IUD(cap), &rr);
     // Invariant A: no byte at or beyond the declared capacity may change.
     for (ISC i = cap; i < gsize; i++)
       if (guard[i] != (CHA)0x90) {
@@ -127,7 +128,7 @@ inline const CHA* JsxRegr_GrammarReject(const CHA* args) {
   for (const CHA* s : bad) {
     CHA out[8192];
     TJsxTransformResult r{};
-    ISC rc = JsxToCpp(s, 0, out, sizeof(out), &r);
+    ISC rc = JsxToCpp(s, 0, "test", out, sizeof(out), &r);
     if (rc == 0 && r.error_count == 0) {
       static CHA m[200];
       snprintf(m, sizeof(m), "malformed JSX accepted (rc=0, errors=0): %s", s);
@@ -144,7 +145,7 @@ inline const CHA* JsxRegr_MultiDigitChildren(const CHA* args) {
   const CHA* src = "<r><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/><a/></r>";
   CHA out[8192];
   TJsxTransformResult r{};
-  ISC rc = JsxToCpp(src, 0, out, sizeof(out), &r);
+  ISC rc = JsxToCpp(src, 0, "test", out, sizeof(out), &r);
   if (rc != 0) {
     static CHA m[160];
     snprintf(m, sizeof(m), "root with 11 children failed to parse (rc=%d, err=%s)",
@@ -157,34 +158,71 @@ inline const CHA* JsxRegr_MultiDigitChildren(const CHA* args) {
              r.element_count);
     return m;
   }
-  if (JsxRegrContains(out, "j.SetChild(el0, el0)") != _NilP)
+  if (JsxRegrContains(out, "j->SetChild(el0, el0)") != _NilP)
     return "root el0 is linked to itself (child index wrapped)";
-  if (JsxRegrContains(out, "j.SetChild(el0, el10)") == _NilP)
+  if (JsxRegrContains(out, "j->SetChild(el0, el10)") == _NilP)
     return "child el10 not referenced by name (multi-digit index wrapped)";
-  if (JsxRegrContains(out, "j.SetChild(el0, el11)") == _NilP)
+  if (JsxRegrContains(out, "j->SetChild(el0, el11)") == _NilP)
     return "child el11 not referenced by name (multi-digit index wrapped)";
   return _NilP;
 }
 
-// (4) Direct runtime context sizing + resolution: build a vars=16 context
-// (the sizing the reported bug exercises) and resolve a binding. If the context
-// cannot be allocated, that IS the finding (context sizing bug); if it can, the
-// dynamic prop must resolve to the bound value at render time.
+// (4) Direct runtime context sizing + resolution: a vars=16 context must hold
+// 16 distinct real variables (the index-0 slot is the empty init sentinel, so
+// the dic must be sized vars+1), and a vars=1 context must hold its one
+// variable. The reported bug made the 16th variable unfindable. Also resolve a
+// dynamic binding at render time.
 inline const CHA* JsxRegr_ContextSizing(const CHA* args) {
   TJsx<ISC, ISC, DTB, CHR, CHR, IUC>& j = JsxRegrFresh();
+
+  // (a) vars=16 must hold 16 distinct real variables.
   ISC ctx = j.NewContext(ISC(16));
   if (ctx < 0)
     return "context vars=16: NewContext(16) failed to allocate (context sizing/init bug)";
-  j.SetVar(ctx, "name", "Captain");
-  ISC pos = j.Find(ctx, "name");
-  if (pos < 0)
-    return "context vars=16: 'name' not found after SetVar (context init bug)";
+  for (ISC i = 0; i < 16; i++) {
+    CHA vname[24];
+    snprintf(vname, sizeof(vname), "v%d", i);
+    j.SetVar(ctx, vname, "val");
+  }
+  if (j.Size(ctx) != ISC(16)) {
+    static CHA m[160];
+    snprintf(m, sizeof(m), "context vars=16: Size()=%d after setting 16 vars, expected 16 (context sizing bug)",
+             (ISC)j.Size(ctx));
+    return m;
+  }
+  for (ISC i = 0; i < 16; i++) {
+    CHA vname[24];
+    snprintf(vname, sizeof(vname), "v%d", i);
+    if (j.Find(ctx, vname) < 0) {
+      static CHA m[160];
+      snprintf(m, sizeof(m), "context vars=16: variable '%s' not found after SetVar (context sizing bug)", vname);
+      return m;
+    }
+  }
+
+  // (b) vars=1 must hold its single variable.
+  ISC ctx1 = j.NewContext(ISC(1));
+  if (ctx1 < 0)
+    return "context vars=1: NewContext(1) failed to allocate (context sizing/init bug)";
+  j.SetVar(ctx1, "only", "x");
+  if (j.Find(ctx1, "only") < 0)
+    return "context vars=1: 'only' not found after SetVar (context sizing bug)";
+  if (j.Size(ctx1) != ISC(1)) {
+    static CHA m[160];
+    snprintf(m, sizeof(m), "context vars=1: Size()=%d after setting 1 var, expected 1",
+             (ISC)j.Size(ctx1));
+    return m;
+  }
+
+  // (c) Dynamic binding resolves to the bound value at render time.
+  ISC ctxR = j.NewContext(ISC(8));
+  j.SetVar(ctxR, "name", "Captain");
   ISC el = j.AddObject(ISC(16384), ISC(32), ISC(2048));
   if (el < 0) return "AddObject for the element failed";
   j.SetTag(el, "Welcome");
   j.SetDynProp(el, "name", "name");
   CHA out[256];
-  ISC n = j.Render(out, ISC(256), ctx, el);
+  ISC n = j.Render(out, ISC(256), ctxR, el);
   const CHA* want = "<Welcome name=\"Captain\"></Welcome>";
   if (n != JsxRegrLen(want) || !JsxRegrEq(out, want)) {
     static CHA m[320];
@@ -215,14 +253,41 @@ inline const CHA* JsxRegr_HtmlEscape(const CHA* args) {
   return _NilP;
 }
 
-// (5b) Semantic spaces: "Hello <b>bold</b> world" keeps BOTH spaces -- the space
+// (5b) Attribute-value escaping: a hostile prop value must escape & < > and,
+// in attribute values specifically, " (as &quot;). Tag and prop names are
+// source-authored and remain raw. Exercises both the static and dynamic value
+// branches of Render().
+inline const CHA* JsxRegr_AttrEscape(const CHA* args) {
+  TJsx<ISC, ISC, DTB, CHR, CHR, IUC>& j = JsxRegrFresh();
+  ISC ctx = j.NewContext(ISC(8));
+  j.SetVar(ctx, "hostile", "a\"b<c>&d");
+  ISC el = j.AddObject(ISC(16384), ISC(32), ISC(2048));
+  if (el < 0) return "AddObject failed";
+  j.SetTag(el, "x");
+  // Static attribute value.
+  j.SetProp(el, "title", "a\"b<c>&d");
+  // Dynamic attribute value resolved from the context.
+  j.SetDynProp(el, "data", "hostile");
+  CHA out[256];
+  for (ISC i = 0; i < 256; i++) out[i] = 0;
+  ISC n = j.Render(out, ISC(256), ctx, el);
+  const CHA* want = "<x title=\"a&quot;b&lt;c&gt;&amp;d\" data=\"a&quot;b&lt;c&gt;&amp;d\"></x>";
+  if (n != JsxRegrLen(want) || !JsxRegrEq(out, want)) {
+    static CHA m[320];
+    snprintf(m, sizeof(m), "attr escape mismatch: want \"%s\" got \"%s\"", want, out);
+    return m;
+  }
+  return _NilP;
+}
+
+// (5c) Semantic spaces: "Hello <b>bold</b> world" keeps BOTH spaces -- the space
 // before <b> and the space after </b>. The transformer must not trim them.
 // Asserted at the emission level (the AddText literals carry the spaces).
 inline const CHA* JsxRegr_SpacePreserve(const CHA* args) {
   const CHA* src = "<r>Hello <b>bold</b> world</r>";
   CHA out[8192];
   TJsxTransformResult r{};
-  ISC rc = JsxToCpp(src, 0, out, sizeof(out), &r);
+  ISC rc = JsxToCpp(src, 0, "test", out, sizeof(out), &r);
   if (rc != 0) {
     static CHA m[160];
     snprintf(m, sizeof(m), "space-preservation fixture failed to parse (rc=%d)", rc);
@@ -368,6 +433,7 @@ inline const TJsxRegrEntry* JsxRegrEntries() {
     { "multidigit_children",       JsxRegr_MultiDigitChildren },
     { "context_sizing",            JsxRegr_ContextSizing },
     { "html_escape",               JsxRegr_HtmlEscape },
+    { "attr_escape",               JsxRegr_AttrEscape },
     { "space_preserve",            JsxRegr_SpacePreserve },
     { "scalar_update_isolation",   JsxRegr_ScalarUpdateIsolation },
     { "exhaustion_fails_safely",   JsxRegr_ExhaustionFailsSafely },
@@ -381,7 +447,7 @@ inline const TJsxRegrEntry* JsxRegrEntries() {
 inline const CHA* Core(const CHA* args) {
 #if _Seam >= _CrabsTKJSXCore
   _ATestBegin;
-  const CTK::TJsxRegrEntry* e = JsxRegrEntries();
+  const TJsxRegrEntry* e = JsxRegrEntries();
   for (; e->name; ++e) {
     const CHA* err = e->fn(args);
     if (err) return err;

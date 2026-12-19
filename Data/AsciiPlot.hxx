@@ -12,6 +12,7 @@ BOL TAsciiPlotFinite(FPC value) {
   return value >= -Limit && value <= Limit;
 }
 
+}  //< namespace Data
 }  //< namespace CTK
 #endif
 #endif

@@ -234,6 +234,7 @@ __pycache__/
 *.pyc
 *.pyo
 Agents/
+_Agent/
 
 # CMake build tree (machine-specific; never commit)
 _Seams/build_clang/

@@ -5,7 +5,7 @@
 // into a CImage. The GL backend reuses nanovg's own GL3 renderer (nanovg_gl.h)
 // when a context is current — the path calls are identical either way.
 #include "Canvas.h"
-#include <ASCIICrabs/Array.hxx>  // ArrayFill
+#include <ASCIICrabs/Array.hpp>  // ArrayFill
 namespace CTK {
 namespace Exo {
 

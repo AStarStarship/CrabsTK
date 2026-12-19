@@ -9,7 +9,7 @@
 #define _CrabsTKExoFontStashHXX
 #include "FontStash.h"
 #include <ASCIICrabs/Array.h>
-#include <ASCIICrabs/Math.hxx>
+#include <ASCIICrabs/Math.hpp>
 #include <ASCIICrabs/Stringf.hpp>
 namespace CTK {
 namespace Exo {

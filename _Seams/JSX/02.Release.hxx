@@ -1,11 +1,12 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef _CrabsTKJSXRelease
-#define _CrabsTKJSXRelease
+#ifndef _CrabsTKJSXRelease_HXX
+#define _CrabsTKJSXRelease_HXX
 #include "../_Config.h"
 namespace CTKJSXTest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::JSX;
 
 inline const CHA* Release(const CHA* args) {
 #if _Seam == _CrabsTKJSXRelease
@@ -15,4 +16,4 @@ inline const CHA* Release(const CHA* args) {
 }
 
 }       //< namespace CTKJSXTest
-#endif  //< _CrabsTKJSXRelease
+#endif  //< _CrabsTKJSXRelease_HXX

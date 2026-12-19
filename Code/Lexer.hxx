@@ -150,23 +150,29 @@ const CHA* CodeTokenSpelling(IUB kind) {
   return _NilP;
 }
 
-/* Token names for diagnostics. Designated initialisers pin each name to its
-   kind so the table can never drift out of step with ECodeToken; punctuation
-   kinds are named via CodeTokenSpelling() and left nil here. */
-static const CHA* CodeTokenNames[CODE_TOK_COUNT] = {
-  [CODE_TOK_EOF]           = "eof",
-  [CODE_TOK_IDENT]         = "identifier",
-  [CODE_TOK_KEYWORD]       = "keyword",
-  [CODE_TOK_INT]           = "int_literal",
-  [CODE_TOK_FLOAT]         = "float_literal",
-  [CODE_TOK_CHAR]          = "char_literal",
-  [CODE_TOK_STRING]        = "string_literal",
-  [CODE_TOK_USER_STRING]   = "user_string",
-  [CODE_TOK_COMMENT_LINE]  = "line_comment",
-  [CODE_TOK_COMMENT_BLOCK] = "block_comment",
-  [CODE_TOK_SPACE]         = "space",
-  [CODE_TOK_NEWLINE]       = "newline",
-};
+/* Token names for diagnostics. A switch, not a designated-initialiser table:
+   GCC in C++ mode rejects array designators outright ("non-trivial designated
+   initializers not supported"), which made the whole Code module unbuildable
+   with g++. A switch keeps the same guarantee the table claimed -- -Wswitch
+   warns when a new ECodeToken enumerator is added without a name here -- and
+   punctuation kinds stay nil so CodeTokenSpelling() supplies them. */
+static const CHA* CodeTokenNameOfKind(IUB kind) {
+  switch (kind) {
+    case CODE_TOK_EOF: return "eof";
+    case CODE_TOK_IDENT: return "identifier";
+    case CODE_TOK_KEYWORD: return "keyword";
+    case CODE_TOK_INT: return "int_literal";
+    case CODE_TOK_FLOAT: return "float_literal";
+    case CODE_TOK_CHAR: return "char_literal";
+    case CODE_TOK_STRING: return "string_literal";
+    case CODE_TOK_USER_STRING: return "user_string";
+    case CODE_TOK_COMMENT_LINE: return "line_comment";
+    case CODE_TOK_COMMENT_BLOCK: return "block_comment";
+    case CODE_TOK_SPACE: return "space";
+    case CODE_TOK_NEWLINE: return "newline";
+    default: return _NilP;
+  }
+}
 
 const CHA* CodeTokenName(IUB kind) {
   if (kind >= CODE_TOK_COUNT) return "unknown";
@@ -174,7 +180,7 @@ const CHA* CodeTokenName(IUB kind) {
     const CHA* sp = CodeTokenSpelling(kind);
     if (sp) return sp;
   }
-  const CHA* name = CodeTokenNames[kind];
+  const CHA* name = CodeTokenNameOfKind(kind);
   return name ? name : "punct";
 }
 

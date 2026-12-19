@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "../_Config.h"
-#if _Seam == _CrabsTKFormsCore
+#if _Seam != _CrabsTKFormsRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
@@ -11,6 +11,7 @@
 namespace CTKFormsTest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::Forms;
 
 /* TextEdit binds to a caller-owned buffer and shifts it in place, so every
    assertion below reads the buffer the test owns, not editor internals. */
@@ -29,7 +30,7 @@ inline const CHA* Core(const CHA* args) {
     _DCheck(edit.state.cursor == 0, "Start puts the caret at the beginning");
 
     edit.Key(Forms::TextEditKey::TextEnd);
-    edit.Input(CHR(" world"), 6);
+    edit.Input(" world", 6);
     _DCheck(edit.Length() == 11, "Input grows the bound buffer");
     _DCheck(buffer[5] == CHR(' ') && buffer[10] == CHR('d'),
             "Input writes through the caller's buffer");
@@ -71,7 +72,7 @@ inline const CHA* Core(const CHA* args) {
     Forms::TextEditMetrics metrics = {_NilP, _NilP};
     edit.Start(buffer, 32, metrics);
     edit.Key(Forms::TextEditKey::TextEnd | Forms::TextEditKey::Shift);
-    _DCheck(edit.Paste(CHR("xy"), 2) == 1, "Paste accepts a replacement");
+    _DCheck(edit.Paste("xy", 2) == 1, "Paste accepts a replacement");
     _DCheck(edit.Length() == 2 && buffer[0] == CHR('x') && buffer[1] == CHR('y'),
             "Paste replaces the selected characters");
   }
@@ -83,7 +84,7 @@ inline const CHA* Core(const CHA* args) {
     Forms::TextEditMetrics metrics = {_NilP, _NilP};
     edit.Start(buffer, 32, metrics);
     edit.Key(Forms::TextEditKey::TextEnd);
-    edit.Input(CHR("d"), 1);
+    edit.Input("d", 1);
     _DCheck(edit.Length() == 4, "edit applied before undo");
     edit.Undo();
     _DCheck(edit.Length() == 3 && buffer[2] == CHR('c'), "Undo reverts the edit");
@@ -99,7 +100,7 @@ inline const CHA* Core(const CHA* args) {
     edit.Start(buffer, 32, metrics);
     edit.Clear(1);
     edit.Key(Forms::TextEditKey::TextEnd);
-    edit.Input(CHR("\n"), 1);
+    edit.Input("\n", 1);
     _DCheck(edit.Length() == 3, "single_line rejects a newline");
   }
 
@@ -110,7 +111,7 @@ inline const CHA* Core(const CHA* args) {
     Forms::TextEditMetrics metrics = {_NilP, _NilP};
     edit.Start(buffer, 8, metrics);
     edit.Key(Forms::TextEditKey::TextEnd);
-    edit.Input(CHR("defghij"), 7);
+    edit.Input("defghij", 7);
     _DCheck(edit.Length() == 7, "Input stops at capacity minus the terminator");
     _DCheck(buffer[7] == 0, "capacity bound keeps the buffer terminated");
   }

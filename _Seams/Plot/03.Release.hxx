@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef _CrabsTKPlotRelease
-#define _CrabsTKPlotRelease
+#ifndef _CrabsTKPlotRelease_HXX
+#define _CrabsTKPlotRelease_HXX
 namespace CTKPlotTest {
 
 inline const CHA* Release(const CHA* args) {

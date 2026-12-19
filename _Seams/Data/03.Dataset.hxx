@@ -100,6 +100,11 @@ inline const CHA* Dataset(const CHA* path) {
     if (i == 4) damaged[encoded - 1] ^= 1;
     if (i == 5) RecordDetail::Store(damaged + 20, 4097, 4);
     bad_path[path_length + 4] = CHA('0' + i);
+    // The .badN fixtures are TEST-OWNED (unlike the caller's main fixture, which
+    // O_EXCL must protect), so clear any leftover from a previous run in the same
+    // scratch directory before recreating. Without this, a rerun fails
+    // "FAIL R08: malformed fixture write" on the stale .badN.
+    unlink(bad_path);
     ISC bad_fd = open(bad_path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (bad_fd < 0 || write(bad_fd, damaged, Lengths[i]) != ISW(Lengths[i]) ||
         close(bad_fd))

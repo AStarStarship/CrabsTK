@@ -1,7 +1,7 @@
 # JSX engine: inspection and implementation plan
 
 Status: prototype; NOT complete or production-safe. This plan supersedes the old
-REST-first plan and the v10 completion claims in Agents/LowLevelContext.md.
+REST-first plan and the old v10 completion claims.
 Scope: Jsx.hxx and JsxTransform.hxx remain the two product deliverables. Keep
 .hxx files; no file-splitting project. Tests/task documents are supporting work.
 Captain launches and steers the local agents; no agents were launched here.
@@ -103,22 +103,22 @@ Read each task file for its complete acceptance criteria.
 
 | Owner | Task | Exclusive edit scope | Parallel status |
 |---|---|---|---|
-| astar-illya | P0 storage + bounded renderer | JSX/Jsx.hxx | Ready |
-| astar-mary | grammar, reusable C++ generation, contract review | JSX/JsxTransform.hxx | Ready; coordinate API changes |
-| astar-madyar | independent failing tests and verification runner | _Seams/JSX/JsxRegression.hxx, Hatch/VerifyJsx.py | Ready; no production fixes |
-| low-level/integrator | review, upstream allocation fix if needed, seam wiring, relocation | core/integration only after agent reports | Gated |
-| web-engineer / later explicitly assigned session | Web transport + SubsecondDb demo | Web/ and ../SubsecondDb/Web/ | Gated on JSX contract |
+| storage owner | P0 storage + bounded renderer | JSX/Jsx.hxx | Ready |
+| grammar owner | grammar, reusable C++ generation, contract review | JSX/JsxTransform.hxx | Ready; coordinate API changes |
+| verification owner | independent failing tests and verification runner | _Seams/JSX/JsxRegression.hxx, Hatch/VerifyJsx.py | Ready; no production fixes |
+| integrator | review, upstream allocation fix if needed, seam wiring, relocation | core/integration only after task reports | Gated |
+| web owner / later explicitly assigned session | Web transport + SubsecondDb demo | Web/ and ../SubsecondDb/Web/ | Gated on JSX contract |
 
-Task files: Agents/IllyaTask.md, Agents/MaryTask.md, Agents/MadyarTask.md.
-Reports: matching Agents/<Name>Report.md. The Captain controls agent startup.
-Shared files AGENT_PLAN.md and LowLevelContext.md have one writer: integrator.
+Task files and matching reports live under the internal notes directory. The
+Captain controls session startup. Shared files AGENT_PLAN.md and the low-level
+context have one writer: integrator.
 Do not edit another agent's file or change a shared API silently. Report a
 blocking contract question, continue independent work, and leave the dependency
 blocked. No staging, commits, resets, restores, pushes, or unrelated cleanups.
 
 ## 4. Ordered implementation gates
 
-### Gate A — truthful baseline (Madyar; may run with B/C)
+### Gate A — truthful baseline (verification owner; may run with B/C)
 
 Create a reproducible Python runner, using a single scratch C++ translation
 unit to call seam-style tests. Keep compiler output and real exit codes;
@@ -127,7 +127,7 @@ expected HTML, byte canaries, diagnostics and lengths replace substring PASS.
 No persistent extra main/.cpp files in the repository. Existing seam numbering
 is integration-owned; do not guess numbers or edit generated configuration.
 
-### Gate B — storage invariants and renderer (Illya; P0 first)
+### Gate B — storage invariants and renderer (storage owner; P0 first)
 
 Define caller ownership, alignment, initialization state, handle validation,
 capacity checks, supported type/character widths, and error propagation.
@@ -142,7 +142,7 @@ zero/exact/short output buffers, HTML escaping, depth/cycle limits and recovery.
 UTF-8 can be the initial renderer contract; do not pretend wide-character support
 works by casting narrow strings. Propose API changes before breaking callers.
 
-### Gate C — strict parser + reusable builder (Mary)
+### Gate C — strict parser + reusable builder
 
 V1: one root, named tags, double-quoted props, identifier-only {name} bindings,
 text and nested/self-closing tags. Reject unsupported constructs with byte-offset
@@ -158,7 +158,7 @@ document the emitted-code contract change. Check every emitted fallible operatio
 
 ### Gate D — joint integration and independent tests
 
-Madyar's runner must compile actual emitted C++ (including literal edge cases),
+The verification runner must compile actual emitted C++ (including literal edge cases),
 execute it, and compare the entire HTML output against direct tree construction.
 Use nonzero exit status on every failure. Run normal and ASan/UBSan builds; report
 upstream findings separately, never suppress them to announce a clean gate.
@@ -200,14 +200,14 @@ ordered duplicate metadata; duplicate HTML attributes need their own policy.
 
 ## 5. Baseline commands and results
 
-Inspection probe (scratch only; recreate with durable regression tests):
-/home/astar/.hermes/profiles/low-level/cache/scratch/InspectJsx.hxx
+Inspection probe (scratch only; recreate with durable regression tests), saved
+as InspectJsx.hxx in a session scratch directory:
 
 Compile as C++, not a precompiled header:
   g++ -std=gnu++23 -x c++ "$TMPDIR/InspectJsx.hxx" \
-    -I /home/astar/AStarStarship/ASCIICrabs \
-    -I /home/astar/AStarStarship/ASCIICrabs/_Seams \
-    -I /home/astar/AStarStarship/CrabsTK/JSX \
+    -I ../ASCIICrabs \
+    -I ../ASCIICrabs/_Seams \
+    -I JSX \
     -DSEAM=24 -DCRABSTK_JSX_CORE=2 -O1 -o "$TMPDIR/InspectJsx"
   timeout 15s "$TMPDIR/InspectJsx"
 
@@ -224,7 +224,7 @@ Actual result: exit 1, CMakeLists.txt:65 unexpected EOF.
 The earlier 4/4 script checked substrings and accepted name="". It is not an
 acceptance gate and should not be used to declare the engine complete.
 
-## 6. Token efficiency / Mary research lane (separate project)
+## 6. Source compactness and token cost
 
 Compact core abstractions reduce repeated implementation and context, but fewer
 characters do not guarantee fewer tokens. CHA/ISC or concatenated identifiers may
@@ -239,6 +239,6 @@ Vocabulary additions require a training/embedding plan and baseline evaluation,
 not just assigning new tokens. Optimize successful verified edits per budget,
 not minimum source length. No model weights/tokenizer changes in this milestone.
 
-SCRIPT telemetry is a good future consumer of the same bounded typed state, but
+Structured telemetry is a good future consumer of the same bounded typed state, but
 wire compatibility, backpressure, authorization and multi-client consistency need
 separate tested contracts. JSX rendering success alone establishes none of them.

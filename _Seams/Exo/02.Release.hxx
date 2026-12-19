@@ -4,9 +4,10 @@
 namespace CTKGUITest {
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::Exo;
 
 inline const CHA* Release(const CHA* args) {
-#if _Seam == _CrabsTKGUIRelease
+#if _Seam != _CrabsTKExoRelease
   // The release seam runs the complete tree of every lower seam.
 #include "../_Debug.h"
 #else

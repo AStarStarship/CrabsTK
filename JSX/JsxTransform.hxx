@@ -11,7 +11,7 @@ namespace JSX {
 // includable C++ builder that constructs the element tree on the Crabs Stack
 // using the TJsx engine.
 //
-// v1 grammar (see Agents/MaryReport.md §1):
+// v1 grammar:
 //   <root>...</root>
 //   <root attr="static" dyn={var}>...</root>
 //   <root/>                         (self-closing)
@@ -33,7 +33,7 @@ namespace JSX {
 //   in {}, spread, fragment, comment, trailing garbage, '>' in text,
 //   depth/element/source limits.
 //
-// Emitted builder contract (MaryReport.md §2):
+// Emitted builder contract:
 //   inline ISC Build<Name>(TJsx<ISC,ISC,DTB,CHR,CHR,IUC>* j, ISC ctx,
 //                          ISC* out_root)
 //   0 on success (*out_root = valid root), negative on failure
@@ -335,12 +335,24 @@ class TJsxParser {
           if (c != ' ' && c != '\t' && c != '\n' && c != '\r') { any_nonws = true; break; }
         }
         if (any_nonws) {
-          // Trim leading/trailing whitespace of the run but keep internal.
+          // Preserve inline spaces (semantic): only trim leading/trailing
+          // whitespace that carries a newline (formatting indentation), so
+          // "Hello " and " world" keep their single spaces while a multi-line
+          // "\n  text\n" run is still stripped to "text".
           ISC ts = text_start, te = text_start + text_len;
-          while (ts < te && (src[ts] == ' ' || src[ts] == '\t' ||
-                 src[ts] == '\n' || src[ts] == '\r')) ts++;
-          while (te > ts && (src[te - 1] == ' ' || src[te - 1] == '\t' ||
-                 src[te - 1] == '\n' || src[te - 1] == '\r')) te--;
+          BOL lead_nl = false, trail_nl = false;
+          for (ISC i = ts; i < te && (src[i] == ' ' || src[i] == '\t' ||
+               src[i] == '\n' || src[i] == '\r'); ++i)
+            if (src[i] == '\n' || src[i] == '\r') lead_nl = true;
+          for (ISC i = te; i > ts && (src[i - 1] == ' ' || src[i - 1] == '\t' ||
+               src[i - 1] == '\n' || src[i - 1] == '\r'); --i)
+            if (src[i - 1] == '\n' || src[i - 1] == '\r') trail_nl = true;
+          if (lead_nl)
+            while (ts < te && (src[ts] == ' ' || src[ts] == '\t' ||
+                   src[ts] == '\n' || src[ts] == '\r')) ++ts;
+          if (trail_nl)
+            while (te > ts && (src[te - 1] == ' ' || src[te - 1] == '\t' ||
+                   src[te - 1] == '\n' || src[te - 1] == '\r')) --te;
           if (te > ts) {
             indent();
             emit("j->AddText(");

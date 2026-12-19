@@ -1,4 +1,4 @@
-# __RefactorPlan.md — Who naming fix + JSON KV store (Room/Walls) + DaChatServer demo
+# __RefactorPlan.md — Who naming fix + JSON KV store (Room/Walls) + chat-server demo
 
 Owner: low-level (this session). Date: 2026-11-13 (UTC).
 
@@ -71,7 +71,7 @@ the struct to something unambiguous (e.g. `SequentialUID`).
   `TAuthenticator`; `TSessionTable` uses `TSession`; etc.).
 - `CrabsTK/Who/AuthenticatorSeed.cpp` (my seed tool uses `TAuthenticatorDefault`,
   `TAuthenticator`).
-- `DaChatServer_/_Main.cpp` (uses `TSession`, `TSessionTable`, `TMessage`,
+- the chat server's `_Main.cpp` (uses `TSession`, `TSessionTable`, `TMessage`,
   `TRoom`, `TUIDAssigner`, `TRoster`).
 
 ### 1f. Risk / pre-existing blockers
@@ -122,9 +122,9 @@ multi-doc when the Door/auth boundary is exercised.
 
 ---
 
-## 3. DaChatServer demo integration (item 4)
+## 3. Chat-server demo integration (item 4)
 
-- Add a `JsonDoc` store to `DaChatServer_/_Main.cpp`: seed a nested JSON
+- Add a `JsonDoc` store to the chat server's `_Main.cpp`: seed a nested JSON
   document (e.g. `users` array of `{handle, role, color}` objects), prove
   nested get/set through the Room+Walls path.
 - Auth: use the renamed `AuthenticatorDefault` (drop `T`) — seed test users,
@@ -142,7 +142,7 @@ multi-doc when the Door/auth boundary is exercised.
    + `grep` for dangling `T*` refs.
 2. JSON tree (`Json.hxx`) — verify a standalone single-TU harness that builds
    a nested doc in a Room, overflows into a Wall, and reads it back.
-3. Demo wiring — build `DaChatServer_` and run the KV+auth smoke, capture
+3. Demo wiring — build the chat server and run the KV+auth smoke, capture
    real exit codes.
 4. Update this plan's "done" markers as each gate goes green.
 

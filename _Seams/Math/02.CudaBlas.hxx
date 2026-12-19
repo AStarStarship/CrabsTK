@@ -280,4 +280,11 @@ inline const CHR* Release(const CHR* args) {
 }
 
 }  //< namespace CTKMathTest
+#else
+namespace CTKMathTest {
+/* No CUDA toolkit on this box: the generated _Seams.hxx still names this
+   seam in its TTestTree, so the symbol has to exist even though the test
+   body is compiled out. Returning _NilP means "nothing to report". */
+inline const CHA* CudaBlas(const CHA* args) { (void)args; return _NilP; }
+}  //< namespace CTKMathTest
 #endif  //< __has_include(<cuda_runtime.h>)

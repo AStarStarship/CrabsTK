@@ -1,16 +1,30 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "../_Config.h"
-#if _Seam == _CrabsTKDataCore
+#if _Seam != _CrabsTKDataRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
 #endif
 #include <ASCIICrabs/Test.h>
+#include "../../Data/_Package.h"
+/* RecordDetail and TRecordDecode are declared in Record.h. The Core test
+   exercises the record codec (the fuzz loop below), so it needs the
+   declaration at the Core seam too, not only from the Record seam up. */
+#include "../../Data/Record.h"
 using namespace ::_;
 using namespace ::CTK;
+using namespace ::CTK::Data;
 
 namespace CTKDataTest {
+/* xorshift32: the fuzz loop advances this deterministic PRNG so a failure is
+   reproducible from the seed alone. */
+inline IUC FuzzNext(IUC& state) {
+  state ^= state << 13;
+  state ^= state >> 17;
+  state ^= state << 5;
+  return state;
+}
 BOL DemoWrite(const CHA* text, IUC bytes) {
   IUC sent = 0;
   while (sent < bytes) {
@@ -30,7 +44,7 @@ BOL DemoLabel(const CHA* text) {
 inline const CHA* Core(const CHA* args) {
 #if _Seam >= _CrabsTKDataCore
   _ATestBegin;
-  D_COUT(Headingf("Testing Data Core..."));
+  _DROut(Headingf("Testing Data Core..."));
 
   // Consumer: record encode/decode + plot round-trip.
   {

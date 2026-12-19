@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
-#ifndef _CrabsTKIPCRelease
-#define _CrabsTKIPCRelease
+#ifndef _CrabsTKIPCRelease_HXX
+#define _CrabsTKIPCRelease_HXX
 #include "../_Config.h"
 namespace CTKIPCTest {
 

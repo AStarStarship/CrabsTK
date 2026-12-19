@@ -14,6 +14,7 @@
 #include <linux/futex.h>
 #include <time.h>
 namespace CTK {
+namespace IPC {
 namespace PipeDetail {
 
 // IPC — implementation of the versioned dual-ring SPSC pipe (see Pipe.h

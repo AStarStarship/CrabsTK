@@ -4,7 +4,7 @@
 #define _CrabsTKPlotCorePresent
 
 #include "../_Config.h"
-#if _Seam == _CrabsTKPlotCore
+#if _Seam != _CrabsTKPlotRelease
 #include <ASCIICrabs/_Debug.h>
 #else
 #include <ASCIICrabs/_Release.h>
@@ -24,23 +24,10 @@ inline ISC Report(const CHA* error) {
   return error ? 1 : 0;
 }
 
-inline const CHA* Core(const CHA* args) {
-#if _Seam >= _CrabsTKPlotCore
-  _ATestBegin;
-  const CHA* e = nullptr;
-  e = _::PlotTests::P01_FigureAndFrame("");
-  if (!e) e = _::PlotTests::P02_AxisCapacity("");
-  if (!e) e = _::PlotTests::P03_DataToPixel("");
-  if (!e) e = _::PlotTests::P04_PlotLine("");
-  if (!e) e = _::PlotTests::P05_ScatterAndBar("");
-  if (!e) e = _::PlotTests::P06_Hist("");
-  if (!e) e = _::PlotTests::P07_ThreeDAndQuiver("");
-  if (!e) e = _::PlotTests::P08_DrawText("");
-  if (!e) e = _::PlotTests::P09_AutoFit("");
-  if (!e) e = _::PlotTests::P10_ImageDraw("");
-  return _::PlotTests::Report(e);
-#endif
-  return _NilP;
-}
+/* Core lives at the end of 02.Plot.hxx: it can only call P01..P10 once their
+   definitions are visible, and 01 is included before 02. The delegation that
+   used to sit here named _::PlotTests, a namespace that exists nowhere -- the
+   real functions are CTKPlotTest::P01..P10 in 02.Plot.hxx. */
+
 }  //< namespace CTKPlotTest
 #endif

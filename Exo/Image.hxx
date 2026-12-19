@@ -1,8 +1,8 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "Image.h"
+#include <ASCIICrabs/Array.h>    // ArrayFill / ArrayCopy declarations
 #include <ASCIICrabs/Autoject.hpp>  // RAMFactory / TObjectFactory
-#include <ASCIICrabs/Array.hxx>    // ArrayFill / ArrayCopy definitions
 
 namespace CTK {
 namespace Exo {

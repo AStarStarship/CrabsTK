@@ -1,7 +1,7 @@
 // Copyright AStarship <https://astarship.net>.
 #pragma once
 #include "RenderTarget.h"
-#include <ASCIICrabs/Array.hxx>  // ArrayCopy / ArrayFill definitions
+#include <ASCIICrabs/Array.hpp>  // ArrayCopy / ArrayFill definitions
 
 namespace CTK {
 namespace Exo {

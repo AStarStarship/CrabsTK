@@ -45,9 +45,9 @@ DEFAULT_CORE = os.path.normpath(os.path.join(REPO, os.pardir, "ASCIICrabs"))
 TEST_FILE = os.path.join(REPO, "_Seams", "JSX", "JsxRegression.hxx")
 
 GXX = os.environ.get("CXX", "g++")
-TIMEOUT = ISC(os.environ.get("JSX_TEST_TIMEOUT", "20"))       # seconds per test run
-SANITIZE_TIMEOUT = ISC(os.environ.get("JSX_SANITIZE_TIMEOUT", "40"))
-COMPILE_TIMEOUT = ISC(os.environ.get("JSX_COMPILE_TIMEOUT", "300"))
+TIMEOUT = int(os.environ.get("JSX_TEST_TIMEOUT", "20"))       # seconds per test run
+SANITIZE_TIMEOUT = int(os.environ.get("JSX_SANITIZE_TIMEOUT", "40"))
+COMPILE_TIMEOUT = int(os.environ.get("JSX_COMPILE_TIMEOUT", "300"))
 
 # Crash-prone tests are, by design, invoked one-per-subprocess; this set is
 # surfaced in the report.
@@ -60,7 +60,7 @@ CRASH_PRONE = {
 # Batch-2 items gated on the (not-yet-published) builder contract. Listed here so
 # the runner reports them as BLOCKED rather than silently skipping.
 BATCH2_BLOCKED = [
-    "includable_builder_compare (needs Mary's builder contract, Gate C)",
+    "includable_builder_compare (needs the emitted builder contract, Gate C)",
     "two generated builders in one TU (needs builder contract)",
     "repeated transform/render persistence + growth (needs builder contract)",
     "explicit depth/cycle limit (needs builder contract)",
@@ -251,7 +251,7 @@ def run_one(harness, name, timeout):
 
 # ---------------------------------------------------------------------------
 # Batch 2 observation (works on the current main-based emitter; the required
-# builder-compare gate stays BLOCKED until Mary publishes the contract).
+# builder-compare gate stays BLOCKED until the builder contract is published).
 # ---------------------------------------------------------------------------
 def batch2_observation(harness_normal, scratch, core, log_lines):
     """Emit C++ for a known source, compile + run it, and compare to the direct

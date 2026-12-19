@@ -6,6 +6,7 @@
 #include <ASCIICrabs/Autoject.h>
 namespace CTK {
 namespace Exo {
+using namespace ::_;
 
 /* Pixel formats. The image does NOT prescribe a format — the task does.
 A scientific-visualization canvas wants lossless 8-bit RGBA; a neural-net

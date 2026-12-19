@@ -1,6 +1,6 @@
 // Copyright AStarship <https://astarship.net>.
-#ifndef CRABSTK_ENV_VARH
-#define CRABSTK_ENV_VARH
+#ifndef CRABSTK_ENV_VAR_HXX
+#define CRABSTK_ENV_VAR_HXX
 #include "EnvVar.h"
 #if _Seam >= _CrabsTKEnvCore
 namespace CTK {
@@ -189,4 +189,4 @@ template ISC TEnvExport<256>(const TEnvTable<256>&);
 }  //< namespace Env
 }  //< namespace CTK
 #endif  //< _Seam >= _CrabsTKEnvCore
-#endif  //< CRABSTK_ENV_VARH
+#endif  //< CRABSTK_ENV_VAR_HXX
